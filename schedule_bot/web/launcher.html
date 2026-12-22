@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>微信自动排班助手 · 启动台</title>
+  <style>
+    :root {
+      --bg: #f3f6fa;
+      --card: #ffffff;
+      --border: #e4e9f2;
+      --text: #1e293b;
+      --muted: #64748b;
+      --wx-green: #07c160;
+      --wx-green-hover: #06ad56;
+      --blue: #2563eb;
+      --red: #ef4444;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Microsoft YaHei", "PingFang SC", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      min-height: 62px;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; }
+    .brand-icon {
+      width: 38px; height: 38px; border-radius: 11px;
+      background: linear-gradient(135deg, #07c160, #10b981);
+      color: #fff; font-size: 20px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 10px rgba(7, 193, 96, 0.25);
+      flex-shrink: 0;
+    }
+    .brand h1 { font-size: 17px; font-weight: 800; white-space: nowrap; }
+    .brand p { font-size: 12px; color: var(--muted); white-space: nowrap; }
+
+    .header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 6px 13px; border-radius: 999px;
+      background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0;
+      font-size: 13px; font-weight: 600; white-space: nowrap;
+    }
+    .status-pill.warn { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+
+    main {
+      flex: 1;
+      max-width: 1220px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 18px 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+    }
+    .kpi-label { font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
+    .kpi-value { font-size: 18px; font-weight: 800; }
+    .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 5px; line-height: 1.4; }
+
+    .launcher-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .launch-card {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 20px 22px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .launch-card.primary { border-color: #86efac; background: linear-gradient(180deg, #ffffff 0%, #f0fdf4 100%); }
+    .launch-card.secondary { border-color: #bfdbfe; background: linear-gradient(180deg, #ffffff 0%, #eff6ff 100%); }
+    .launch-title { font-size: 18px; font-weight: 800; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .launch-desc { font-size: 13.5px; color: #334155; line-height: 1.75; margin-top: 8px; }
+    .badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px; }
+
+    .btn {
+      border: none; border-radius: 11px; padding: 10px 18px;
+      font-size: 14px; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 7px;
+      font-family: inherit; transition: opacity 0.15s ease, transform 0.1s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-green { background: var(--wx-green); color: #fff; box-shadow: 0 3px 10px rgba(7, 193, 96, 0.25); }
+    .btn-green:hover:not(:disabled) { background: var(--wx-green-hover); }
+    .btn-blue { background: var(--blue); color: #fff; }
+    .btn-soft { background: #eef2f7; color: var(--text); }
+    .btn-soft:hover:not(:disabled) { background: #e2e8f0; }
+    .btn-danger { background: #fff; color: var(--red); border: 1.5px solid #fecaca; }
+    .btn-danger:hover:not(:disabled) { background: #fef2f2; }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      flex: 1;
+      min-height: 240px;
+    }
+    .panel-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .panel-title { font-size: 15px; font-weight: 700; }
+    .log-box {
+      background: #0f172a;
+      color: #e2e8f0;
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.55;
+      padding: 12px 14px;
+      margin: 12px 14px;
+      border-radius: 10px;
+      overflow-y: auto;
+      height: 240px;
+      white-space: pre-wrap;
+    }
+
+    /* Config Modal */
+    .modal-mask {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+      display: none; align-items: center; justify-content: center;
+      z-index: 1000; padding: 16px;
+    }
+    .modal-mask.open { display: flex; }
+    .modal {
+      background: #fff; border-radius: 16px; width: 100%; max-width: 560px;
+      max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+      padding: 20px 22px;
+    }
+    .modal h2 { font-size: 17px; font-weight: 800; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; }
+    .field { margin-bottom: 13px; }
+    .field label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 5px; }
+    .field input, .field select, .field textarea {
+      width: 100%; border: 1.5px solid #cbd5e1; border-radius: 10px;
+      padding: 9px 12px; font-size: 13.5px; font-family: inherit; outline: none;
+    }
+    .field input:focus, .field select:focus { border-color: var(--wx-green); }
+    .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .test-msg { font-size: 12.5px; font-weight: 600; margin-top: 6px; }
+
+    @media (max-width: 900px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .launcher-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-icon">🤖</div>
+      <div>
+        <h1>微信自动排班助手</h1>
+        <p>双模式启动台 · 20~25s 安全防抖 · 离线自动补漏</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <div class="status-pill" id="keyPill"><span class="status-dot"></span><span id="keyPillText">检查配置中...</span></div>
+      <button class="btn btn-soft" onclick="openConfigModal()">⚙️ 系统配置</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">☁️ 记忆存储方式</div>
+        <div class="kpi-value" id="cloudTitle">--</div>
+        <div class="kpi-sub" id="cloudSub">--</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">🏪 已加载门店与员工</div>
+        <div class="kpi-value" id="rosterTitle">--</div>
+        <div class="kpi-sub" id="rosterSub">--</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">📅 当前目标排班周</div>
+        <div class="kpi-value" id="weekTitle">--</div>
+        <div class="kpi-sub" id="weekSub">--</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">🤖 数字员工运行状态</div>
+        <div class="kpi-value" id="runState">待机未启动</div>
+        <div class="kpi-sub" id="runSub">请先在电脑登录 PC 微信 3.9</div>
+      </div>
+    </div>
+
+    <div class="launcher-grid">
+      <div class="launch-card primary">
+        <div>
+          <div class="launch-title">⚡ 按需排班模式 <span class="badge" style="background:#dcfce7;color:#15803d;">推荐 · 省云电脑费</span></div>
+          <div class="launch-desc">
+            • 启动后自动同步云端记忆，倒计时 <b>60 秒</b>（可随时跳过或取消）<br/>
+            • 自动执行<b>离线补漏扫描</b>，补收关机期间员工发来的有效报班（自动静默忽略闲聊）<br/>
+            • 本周未催报则自动群内精准 <b>@催报</b>；若已催报过则防重跳过、直接恢复监听收班
+          </div>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button class="btn btn-green" id="btnOndemand" onclick="startBot('ondemand')">⚡ 启动按需排班（60秒后执行）</button>
+          <button class="btn btn-soft" id="btnSkip" onclick="skipCountdown()" style="display:none;">⏩ 跳过倒计时立刻执行</button>
+        </div>
+      </div>
+
+      <div class="launch-card secondary">
+        <div>
+          <div class="launch-title">☁️ 全天候待机模式 <span class="badge" style="background:#dbeafe;color:#1d4ed8;">云电脑 / 专用机</span></div>
+          <div class="launch-desc">
+            • 适合 24 小时不关机的云电脑或门店专用电脑长期值守<br/>
+            • 启动后自动同步云端记忆 + 离线补漏 + 按每周定时自动群催报、私聊追催、每日心跳<br/>
+            • 内置完整安全护栏（20~25s 防抖合并、三级限频、夜间静默、异常自动熔断）
+          </div>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button class="btn btn-blue" id="btnDaemon" onclick="startBot('daemon')">☁️ 启动全天候待机模式</button>
+          <button class="btn btn-soft" onclick="syncCloud()">🔄 拉取云端配置</button>
+          <button class="btn btn-danger" id="btnStop" onclick="stopBot()" disabled>⏹ 停止数字员工</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">📋 实时运行日志（bot.log）</div>
+        <span id="adminBadge" style="font-size:12.5px;color:var(--muted);font-weight:600;">指定管理员：--</span>
+      </div>
+      <div class="log-box" id="logBox">等待启动数字员工...</div>
+    </div>
+  </main>
+
+  <!-- ⚙️ 系统配置弹窗（DeepSeek Key / 管理员 / Supabase） -->
+  <div class="modal-mask" id="configModal">
+    <div class="modal">
+      <h2>
+        <span>⚙️ 系统配置（DeepSeek 与云端漫游）</span>
+        <button class="btn btn-soft" style="padding:5px 10px;font-size:12px;" onclick="closeConfigModal()">关闭</button>
+      </h2>
+
+      <div class="field">
+        <label>1. DeepSeek API Key（必填）</label>
+        <input type="password" id="cfgKey" placeholder="留空则保持现有 Key 不变；新配置请粘贴 sk-..." />
+        <div class="hint" id="cfgKeyHint"></div>
+        <div style="margin-top:6px;">
+          <button class="btn btn-soft" style="padding:6px 12px;font-size:12.5px;" onclick="testDeepSeek()">🧪 测试 DeepSeek 连通</button>
+          <span class="test-msg" id="dsTestMsg"></span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>2. 管理员微信备注名（必填）</label>
+        <input type="text" id="cfgAdmin" placeholder="例如：老板 或 店长张三" />
+        <div class="hint">填写在数字员工 PC 微信通讯录里给管理员设置的准确备注名。</div>
+      </div>
+
+      <div class="field">
+        <label>3. 数据存储与跨电脑同步</label>
+        <select id="cfgBackend" onchange="toggleSupabaseFields()">
+          <option value="local">本地 JSON 模式（单台电脑使用，零配置）</option>
+          <option value="supabase">Supabase 云端漫游模式（换电脑自动恢复所有配置）</option>
+        </select>
+      </div>
+
+      <div id="sbFields" style="display:none;background:#f8fafc;padding:12px;border-radius:11px;border:1px solid var(--border);margin-bottom:14px;">
+        <div class="field">
+          <label>Supabase Project URL</label>
+          <input type="text" id="cfgSbUrl" placeholder="https://xxxx.supabase.co" />
+        </div>
+        <div class="field">
+          <label>Supabase Publishable Key（留空保留现有）</label>
+          <input type="password" id="cfgSbKey" placeholder="sb_publishable_..." />
+        </div>
+        <div class="field">
+          <label>工作区名称（默认 default）</label>
+          <input type="text" id="cfgSbWs" value="default" />
+        </div>
+        <div class="field">
+          <label>工作区安全密钥（x-bot-secret，留空保留现有）</label>
+          <input type="password" id="cfgSbSecret" placeholder="可点下方按钮一键生成并导出建表 SQL" />
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button class="btn btn-soft" style="padding:6px 12px;font-size:12.5px;" onclick="genSupabaseSQL()">🔑 一键生成安全密钥与建表 SQL</button>
+          <button class="btn btn-soft" style="padding:6px 12px;font-size:12.5px;" onclick="testSupabase()">🧪 测试云端连通</button>
+        </div>
+        <div class="test-msg" id="sbTestMsg"></div>
+        <div id="sqlWrap" style="display:none;margin-top:8px;">
+          <div class="hint" style="margin-bottom:4px;">请复制下方 SQL 到 Supabase 后台 SQL Editor 点击 Run：</div>
+          <textarea id="cfgSqlBox" rows="6" readonly style="font-family:Consolas,monospace;font-size:11px;"></textarea>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:10px;">
+        <button class="btn btn-soft" onclick="closeConfigModal()">取消</button>
+        <button class="btn btn-green" onclick="saveConfig()">💾 保存配置并生效</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let lastStatus = null;
+    let modalAutoPrompted = false;
+
+    function toggleSupabaseFields() {
+      const isSb = document.getElementById('cfgBackend').value === 'supabase';
+      document.getElementById('sbFields').style.display = isSb ? 'block' : 'none';
+    }
+
+    function openConfigModal() {
+      const cfg = (lastStatus && lastStatus.config) || {};
+      document.getElementById('cfgKey').value = '';
+      document.getElementById('cfgKeyHint').textContent = cfg.deepseek_configured
+        ? `当前已配置：${cfg.deepseek_masked}`
+        : '⚠️ 尚未配置 DeepSeek API Key，请先填写';
+      document.getElementById('cfgAdmin').value = cfg.admin_wx_name || '';
+      document.getElementById('cfgBackend').value = cfg.storage_backend || 'local';
+      document.getElementById('cfgSbUrl').value = cfg.supabase_url || '';
+      document.getElementById('cfgSbKey').value = '';
+      document.getElementById('cfgSbSecret').value = '';
+      document.getElementById('cfgSbWs').value = cfg.supabase_workspace || 'default';
+      document.getElementById('dsTestMsg').textContent = '';
+      document.getElementById('sbTestMsg').textContent = '';
+      toggleSupabaseFields();
+      document.getElementById('configModal').classList.add('open');
+    }
+
+    function closeConfigModal() {
+      document.getElementById('configModal').classList.remove('open');
+    }
+
+    async function testDeepSeek() {
+      const msgEl = document.getElementById('dsTestMsg');
+      msgEl.textContent = '测试中...';
+      const res = await fetch('/api/config/test_deepseek', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ deepseek_api_key: document.getElementById('cfgKey').value }),
+      });
+      const data = await res.json();
+      msgEl.textContent = (data.ok ? '✅ ' : '❌ ') + data.message;
+      msgEl.style.color = data.ok ? '#15803d' : '#b91c1c';
+    }
+
+    async function genSupabaseSQL() {
+      const res = await fetch('/api/config/gen_supabase_sql', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ supabase_workspace: document.getElementById('cfgSbWs').value }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        document.getElementById('cfgSbSecret').value = data.bot_secret;
+        document.getElementById('cfgSqlBox').value = data.sql;
+        document.getElementById('sqlWrap').style.display = 'block';
+      }
+    }
+
+    async function testSupabase() {
+      const msgEl = document.getElementById('sbTestMsg');
+      msgEl.textContent = '测试中...';
+      const res = await fetch('/api/config/test_supabase', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          supabase_url: document.getElementById('cfgSbUrl').value,
+          supabase_key: document.getElementById('cfgSbKey').value,
+          supabase_bot_secret: document.getElementById('cfgSbSecret').value,
+          supabase_workspace: document.getElementById('cfgSbWs').value,
+        }),
+      });
+      const data = await res.json();
+      msgEl.textContent = (data.ok ? '✅ ' : '❌ ') + data.message;
+      msgEl.style.color = data.ok ? '#15803d' : '#b91c1c';
+    }
+
+    async function saveConfig() {
+      const res = await fetch('/api/config/save', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          deepseek_api_key: document.getElementById('cfgKey').value,
+          admin_wx_name: document.getElementById('cfgAdmin').value,
+          storage_backend: document.getElementById('cfgBackend').value,
+          supabase_url: document.getElementById('cfgSbUrl').value,
+          supabase_key: document.getElementById('cfgSbKey').value,
+          supabase_bot_secret: document.getElementById('cfgSbSecret').value,
+          supabase_workspace: document.getElementById('cfgSbWs').value,
+        }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        closeConfigModal();
+        refreshStatus();
+      }
+    }
+
+    async function refreshStatus() {
+      try {
+        const st = await (await fetch('/api/status')).json();
+        lastStatus = st;
+        const cfg = st.config || {};
+
+        const pill = document.getElementById('keyPill');
+        const pillText = document.getElementById('keyPillText');
+        if (cfg.deepseek_configured) {
+          pill.classList.remove('warn');
+          pillText.textContent = 'DeepSeek 已就绪';
+        } else {
+          pill.classList.add('warn');
+          pillText.textContent = '未配置 DeepSeek Key';
+          if (!modalAutoPrompted) {
+            modalAutoPrompted = true;
+            openConfigModal();
+          }
+        }
+
+        const cTitle = document.getElementById('cloudTitle');
+        const cSub = document.getElementById('cloudSub');
+        if (cfg.storage_backend === 'supabase' && cfg.supabase_url && cfg.supabase_key_set) {
+          cTitle.textContent = '✅ Supabase 云端同步';
+          cTitle.style.color = '#07c160';
+          cSub.textContent = `工作区: ${cfg.supabase_workspace} · 换电脑自动恢复`;
+        } else {
+          cTitle.textContent = '💾 本地 JSON 存储';
+          cTitle.style.color = '#475569';
+          cSub.textContent = '点右上角「⚙️ 系统配置」可随时开启云端漫游';
+        }
+
+        const stores = st.stores || [];
+        const emps = st.active_employees || [];
+        document.getElementById('rosterTitle').textContent =
+          stores.length ? `${stores.length} 家店 · ${emps.length} 名员工` : '🆕 首次空白待配置';
+        document.getElementById('rosterSub').textContent =
+          stores.length ? `门店：${stores.join('、')} | 员工：${emps.join('、') || '暂无'}` : '启动后自动私聊管理员发送配置教程';
+
+        document.getElementById('weekTitle').textContent = st.week_id || '--';
+        document.getElementById('weekSub').textContent =
+          st.group_reminded_at ? `本周已群催报 (${st.group_reminded_at})` : '本周尚未发送群催报';
+
+        const isBusy = ['starting', 'countdown', 'running'].includes(st.state);
+        document.getElementById('btnOndemand').disabled = isBusy;
+        document.getElementById('btnDaemon').disabled = isBusy;
+        document.getElementById('btnStop').disabled = !isBusy;
+        document.getElementById('btnSkip').style.display = st.state === 'countdown' ? 'inline-flex' : 'none';
+
+        const rState = document.getElementById('runState');
+        const rSub = document.getElementById('runSub');
+        if (st.state === 'countdown') {
+          rState.textContent = `⏱️ 倒计时 ${st.countdown_remaining}s`;
+          rState.style.color = '#f97316';
+          rSub.textContent = `微信「${st.wx_nickname || '连接中'}」已就绪，倒计时结束自动补漏并执行`;
+        } else if (st.state === 'running') {
+          rState.textContent = `🟢 运行中 (${st.mode === 'ondemand' ? '按需' : '全天候'})`;
+          rState.style.color = '#07c160';
+          rSub.textContent = `账号「${st.wx_nickname || '已连接'}」正在实时值守`;
+        } else if (st.state === 'starting') {
+          rState.textContent = '⏳ 正在连接微信...';
+          rState.style.color = '#2563eb';
+          rSub.textContent = '请确保 PC 微信已登录且未锁屏';
+        } else if (st.state === 'error') {
+          rState.textContent = '❌ 启动异常';
+          rState.style.color = '#ef4444';
+          rSub.textContent = st.last_error || '请检查 PC 微信是否已登录';
+        } else {
+          rState.textContent = '⚪ 待机未启动';
+          rState.style.color = '#475569';
+          rSub.textContent = '请先登录 PC 微信，再点下方模式启动';
+        }
+
+        document.getElementById('adminBadge').textContent = `当前指定管理员：${cfg.admin_wx_name || '未设置'}`;
+        if (st.log_tail && st.log_tail.length) {
+          const box = document.getElementById('logBox');
+          box.textContent = st.log_tail.join('\n');
+          box.scrollTop = box.scrollHeight;
+        }
+      } catch (_) {}
+    }
+
+    async function startBot(mode) {
+      const res = await fetch('/api/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode, countdown: 60 }),
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        alert(data.message || '启动失败');
+        if ((data.message || '').includes('Key')) openConfigModal();
+      }
+      refreshStatus();
+    }
+
+    async function skipCountdown() {
+      await fetch('/api/skip_countdown', { method: 'POST', body: '{}' });
+      refreshStatus();
+    }
+
+    async function stopBot() {
+      await fetch('/api/stop', { method: 'POST', body: '{}' });
+      refreshStatus();
+    }
+
+    async function syncCloud() {
+      const res = await fetch('/api/sync_cloud', { method: 'POST', body: '{}' });
+      const data = await res.json();
+      if (!data.ok) alert('云端同步提示：' + (data.sync?.error || '未启用 Supabase'));
+      refreshStatus();
+    }
+
+    refreshStatus();
+    setInterval(refreshStatus, 2000);
+  </script>
+</body>
+</html>

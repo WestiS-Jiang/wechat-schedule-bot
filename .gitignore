@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+schedule_bot/bot.log
+schedule_bot/data/exports/
+schedule_bot/data/schedules/
+schedule_bot/data/availability*.json
+schedule_bot/data/rate_state.json
+.pytest_cache/
+dist/
+supabase_init_ready.sql
